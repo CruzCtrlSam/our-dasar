@@ -1,4 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
+import { defaults, minimums, compare } from "./src/planning.mjs";
+import { words, Planner, Report, Comparison } from "./src/Planner.jsx";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, ReferenceLine,
@@ -66,7 +68,7 @@ function healthOf(rate) {
 }
 
 const HEALTHY_FLOOR = 10; // % of income we treat as a healthy savings floor
-const STORAGE_KEY = "life-move-studio:v1";
+const STORAGE_KEY = "life-move-studio:v2";
 
 const LANGUAGES = [
   { code: "en", label: "English" },
@@ -1451,6 +1453,8 @@ function tr(text, lang) {
   if (text == null || typeof text !== "string") return text;
   const table = { ...(TRANSLATIONS[lang] || {}), ...(EXTRA_TRANSLATIONS[lang] || {}) };
   if (table[text]) return table[text];
+  if (text === "/mo") return ({ es: "/mes", fr: "/mois", zh: "/月", fil: "/buwan", vi: "/tháng" })[lang] || text;
+  if (text === "mo" || text === " mo") return words(lang).months;
   if (lang === "es") {
     let m = text.match(/^(.+) housing \+ bills$/);
     if (m) return `${m[1]} vivienda + cuentas`;
@@ -1622,6 +1626,7 @@ function T({ children }) {
 }
 
 const DEFAULT_APP_STATE = {
+  ...defaults,
   life: {
     earner1: "5200",
     earner2: "3800",
@@ -1928,6 +1933,8 @@ function mergeDefaults(base, saved) {
   return {
     ...base,
     ...saved,
+    debts: Array.isArray(saved.debts) ? saved.debts : [],
+    protection: { ...base.protection, ...saved.protection },
     life: { ...base.life, ...(saved.life || {}) },
     home: { ...base.home, ...(saved.home || {}) },
     car: { ...base.car, ...(saved.car || {}) },
@@ -1940,10 +1947,12 @@ function mergeDefaults(base, saved) {
 }
 
 function usePersistentState(key, fallback) {
+  const [failed, setFailed] = useState(false);
   const [state, setState] = useState(() => {
     if (typeof window === "undefined") return fallback;
     try {
-      return mergeDefaults(fallback, JSON.parse(window.localStorage.getItem(key)));
+      return mergeDefaults(fallback, JSON.parse(window.localStorage.getItem(key) ??
+        window.localStorage.getItem("life-move-studio:v1")));
     } catch {
       return fallback;
     }
@@ -1951,10 +1960,15 @@ function usePersistentState(key, fallback) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem(key, JSON.stringify(state));
+    try {
+      const existing = window.localStorage.getItem(key);
+      if (existing !== null) JSON.parse(existing);
+      window.localStorage.setItem(key, JSON.stringify(state));
+    }
+    catch { setFailed(true); }
   }, [key, state]);
 
-  return [state, setState];
+  return [state, setState, failed];
 }
 
 /* ------------------------------------------------------------------ */
@@ -1989,7 +2003,7 @@ function Field({ label, hint, prefix, suffix, value, onChange, step, term }) {
           onChange={(e) => onChange(e.target.value)}
           onFocus={(e) => e.target.select()}
         />
-        {suffix && <span className="haf-affix haf-affix-r">{suffix}</span>}
+        {suffix && <span className="haf-affix haf-affix-r">{tr(suffix, lang)}</span>}
       </span>
     </label>
   );
@@ -2058,7 +2072,7 @@ const CurrencyTip = ({ active, payload, label, suffix }) => {
   if (!active || !payload || !payload.length) return null;
   return (
     <div className="haf-tip">
-      <div className="haf-tip-x">{label}{tr(suffix, lang)}</div>
+      <div className="haf-tip-x">{tr(label + suffix, lang)}</div>
       {payload.map((p, i) => (
         <div key={i} className="haf-tip-row">
           <span style={{ color: p.color }}>{tr(p.name, lang)}</span>
@@ -2073,8 +2087,9 @@ const CurrencyTip = ({ active, payload, label, suffix }) => {
 /*  main                                                              */
 /* ------------------------------------------------------------------ */
 export default function App() {
-  const [saved, setSaved] = usePersistentState(STORAGE_KEY, DEFAULT_APP_STATE);
-  const life = saved.life;
+  const [saved, setSaved, failed] = usePersistentState(STORAGE_KEY, DEFAULT_APP_STATE);
+  const life = { ...saved.life, otherDebt: saved.life.debt,
+    debt: num(saved.life.debt) + minimums(saved.debts) };
   const homePlan = saved.home;
   const carPlan = saved.car;
   const rentMovePlan = saved.rentMove;
@@ -2082,6 +2097,8 @@ export default function App() {
   const enabledMoves = saved.enabledMoves;
   const stackMoves = saved.stackMoves;
   const language = saved.language || "en";
+  const w = words(language);
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
 
   const setLifeField = (key) => (value) =>
     setSaved((s) => ({ ...s, life: { ...s.life, [key]: value } }));
@@ -2167,7 +2184,7 @@ export default function App() {
     setGroups((g) => ({ ...g, [k]: !g[k] }));
 
   useEffect(() => {
-    if (module !== "snapshot" && module !== "real" && !enabledMoves[module]) {
+    if (module in enabledMoves && !enabledMoves[module]) {
       setModule("snapshot");
     }
   }, [module, enabledMoves]);
@@ -2175,6 +2192,7 @@ export default function App() {
   /* ---------------------------------------------------------------- */
   /*  the whole model                                                 */
   /* ---------------------------------------------------------------- */
+  const activeHousing = life.housingType === "owned" ? num(life.committedHomeCost) : num(rent);
   const m = useMemo(() => {
     const price = num(homePrice);
     const dPct = clamp(num(downPct), 0, 100);
@@ -2200,7 +2218,7 @@ export default function App() {
       num(internet) + num(streaming) + num(cable) + num(subscriptions) +
       num(groceries) + num(childcare) + num(transport) + num(carPayment) +
       num(carInsurance) + num(carMaintenance) + num(homeMaintenance) + num(debt);
-    const nowHousing = num(rent) + utilMo; // utilities both sides -> honest delta
+    const nowHousing = activeHousing + utilMo;
 
     const savingsNow = income - nowHousing - essentials - num(fun);
     const rateNow = income > 0 ? (savingsNow / income) * 100 : 0;
@@ -2230,7 +2248,7 @@ export default function App() {
     closingPct, propTaxPct, insuranceYr, hoa, utilities, earner1, earner2,
     rent, groceries, childcare, transport, internet, streaming, cable,
     subscriptions, carPayment, carInsurance, carMaintenance, homeMaintenance,
-    debt, fun, savingsBalance, emergencyKeep, cutSpending,
+    debt, fun, savingsBalance, emergencyKeep, cutSpending, activeHousing,
   ]);
 
   /* timeline chart series */
@@ -2357,7 +2375,6 @@ export default function App() {
     Math.round((num(fun) + num(groceries) * 0.4 + num(transport) * 0.4) / 50) * 50
   );
 
-  const activeHousing = life.housingType === "owned" ? num(life.committedHomeCost) : num(rent);
   const baseMonthlySpend =
     activeHousing + num(utilities) + m.essentials + num(fun);
   const baseMonthlyCushion = m.income - baseMonthlySpend;
@@ -2448,7 +2465,7 @@ export default function App() {
       life: {
         ...s.life,
         housingType: "owned",
-        committedHomeCost: String(Math.round(m.housingMo)),
+        committedHomeCost: String(Math.round(m.housingMo - num(utilities))),
         rent: "0",
         savingsBalance: String(Math.max(0, num(s.life.savingsBalance) - m.cashToClose)),
       },
@@ -2468,7 +2485,8 @@ export default function App() {
       ...s,
       life: {
         ...s.life,
-        childcare: String(num(s.life.childcare) + num(s.child.childcare)),
+        childcare: String(num(s.life.childcare) + num(s.child.childcare) +
+          num(s.child.healthInsurance) + num(s.child.collegeSavings)),
         groceries: String(
           num(s.life.groceries) + num(s.child.supplies) + num(s.child.food) + num(s.child.clothing)
         ),
@@ -2479,7 +2497,17 @@ export default function App() {
     setModule("snapshot");
   };
 
-  /* ---------------------------------------------------------------- */
+  const moves = [
+    { key: "home", label: "Buy a home", monthly: homeMonthlyDelta, upfront: m.cashToClose, icon: Home },
+    { key: "rent", label: "Rent / move", monthly: rentMoveMonthlyDelta, upfront: rentMoveUpfront, icon: KeyRound },
+    { key: "car", label: "Buy a car", monthly: carMonthly, upfront: carCashDue, icon: Car },
+    { key: "child", label: "Baby / child", monthly: childMonthly, upfront: childUpfront, icon: Baby },
+  ];
+  const available = moves.filter(move => enabledMoves[move.key]);
+  const selected = available.filter(move => stackMoves[move.key]);
+  const planning = { w, saved, setSaved, income: m.income, spend: baseMonthlySpend,
+    cushion: baseMonthlyCushion, savings: num(savingsBalance), available, selected,
+    t: text => tr(text, language) };
   return (
     <LanguageContext.Provider value={language}>
     <div className="haf">
@@ -2489,11 +2517,8 @@ export default function App() {
         <header className="haf-head">
           <div className="haf-head-top">
             <div>
-              <div className="haf-eyebrow">{tr("Life move studio", language)}</div>
-              <h1 className="haf-title">{tr("What happens to your life if you do this?", language)}</h1>
-              <p className="haf-lede">
-                {tr("Save one life snapshot, test big decisions as scenarios, then commit the moves that become real so every other plan sees the new picture.", language)}
-              </p>
+              <div className="haf-eyebrow">Our Dasar</div>
+              <h1 className="haf-title">{w.title}</h1>
             </div>
             <label className="haf-language">
               <span>{tr("Language", language)}</span>
@@ -2506,7 +2531,8 @@ export default function App() {
           </div>
         </header>
 
-        <div className="haf-module-tabs">
+        {failed && <p role="alert">{w.failed}</p>}
+        <nav className="haf-module-tabs">
           {[
             ["snapshot", "Life snapshot", PiggyBank],
             ["real", "Real life", Wallet],
@@ -2514,16 +2540,22 @@ export default function App() {
             ["rent", "Rent / move", KeyRound],
             ["car", "Buy a car", Car],
             ["child", "Baby / child", Baby],
-          ].filter(([k]) => k === "snapshot" || k === "real" || enabledMoves[k]).map(([k, label, Icon]) => (
-            <button key={k} className={`haf-module-tab ${module === k ? "on" : ""}`} onClick={() => setModule(k)}>
+            ["debts", w.debts, Banknote],
+            ["protection", w.protection, ShieldAlert],
+          ].filter(([k]) => !(k in enabledMoves) || enabledMoves[k]).map(([k, label, Icon]) => (
+            <button key={k} aria-pressed={module === k} className={`haf-module-tab ${module === k ? "on" : ""}`} onClick={() => setModule(k)}>
               <Icon size={16} strokeWidth={2.1} /> {tr(label, language)}
             </button>
           ))}
-        </div>
+        </nav>
+        <Report {...planning} />
+        {["debts", "protection"].includes(module) && <Planner {...planning} page={module} />}
 
         {/* vitals */}
         {module === "snapshot" && (
           <SnapshotDashboard
+            planning={planning}
+            moves={moves}
             m={m}
             life={life}
             committed={saved.committed}
@@ -2684,7 +2716,7 @@ export default function App() {
 
             <Group icon={Wallet} title="Monthly home costs" open={groups.recurring} onToggle={() => toggleGroup("recurring")}>
               <Field label="Property tax" hint="of home value / yr" suffix="%" value={propTaxPct} onChange={setPropTaxPct} />
-              <div className="haf-field-foot">≈ {usd0(m.taxMo)}/mo</div>
+              <div className="haf-field-foot">≈ {usd0(m.taxMo)}{tr("/mo", language)}</div>
               <Field label="Homeowners insurance" hint="per year" prefix="$" value={insuranceYr} onChange={setInsuranceYr} />
               <div className="haf-grid2">
                 <Field label="HOA" hint="/mo" prefix="$" value={hoa} onChange={setHoa} />
@@ -2716,7 +2748,7 @@ export default function App() {
                   <div>
                     <div className="haf-verdict-k">{tr("After buying, you'd save", language)}</div>
                     <div className="haf-verdict-v" style={{ color: hPost.color }}>
-                      {usd0(m.savingsPost)}<span>/mo</span>
+                      {usd0(m.savingsPost)}<span>{tr("/mo", language)}</span>
                     </div>
                     <div className="haf-verdict-sub">
                       {pct(m.ratePost)} {tr("of income", language)}{" "}
@@ -2870,7 +2902,7 @@ export default function App() {
                   <div className="haf-slider-head">
                     <span>{tr("Cut monthly spending by", language)} <b>{usd0(cutSpending)}</b></span>
                     <span className="haf-slider-out">
-                      {tr("saving", language)} {usd0(m.monthlySave)}/mo ·{" "}
+                      {tr("saving", language)} {usd0(m.monthlySave)}{tr("/mo", language)} ·{" "}
                       {m.readyNow ? tr("ready now", language) : isFinite(m.months) ? tr(`${Math.ceil(m.months)} mo`, language) : tr("never", language)}
                     </span>
                   </div>
@@ -2939,7 +2971,7 @@ export default function App() {
                       </div>
                       <input type="range" min={1} max={12} step={1} value={stressMonths}
                         onChange={(e) => setStressMonths(num(e.target.value))} aria-label="Months without income" />
-                      <div className="haf-slider-scale"><span>1 mo</span><span>12 mo</span></div>
+                      <div className="haf-slider-scale"><span>{tr("1 mo", language)}</span><span>{tr("12 mo", language)}</span></div>
                     </div>
                   </div>
                 ) : (
@@ -3055,7 +3087,7 @@ export default function App() {
                   <div>
                     <div className="haf-verdict-k">{tr("You'd need to save", language)}</div>
                     <div className="haf-verdict-v" style={{ color: C.teal }}>
-                      {usd0(reverse.perMonth)}<span>/mo</span>
+                      {usd0(reverse.perMonth)}<span>{tr("/mo", language)}</span>
                     </div>
                     <div className="haf-verdict-sub">
                       to reach {usd0(reverse.reqCash)} in {revYears} {revYears === 1 ? "year" : "years"}
@@ -3140,7 +3172,7 @@ function RealLifeModule({
                 <Field label="Income — earner 1" prefix="$" value={life.earner1} onChange={setField("earner1")} />
                 <Field label="Income — earner 2" prefix="$" value={life.earner2} onChange={setField("earner2")} />
               </div>
-              <div className="haf-field-foot">{tr("Household", lang)}: <b>{usd0(m.income)}/mo</b></div>
+              <div className="haf-field-foot">{tr("Household", lang)}: <b>{usd0(m.income)}{tr("/mo", lang)}</b></div>
               {life.housingType === "owned" ? (
                 <Field label={housingLabel} prefix="$" value={life.committedHomeCost} onChange={setField("committedHomeCost")} />
               ) : (
@@ -3159,7 +3191,8 @@ function RealLifeModule({
                 <Field label="Car insurance" term="car insurance" prefix="$" value={life.carInsurance} onChange={setField("carInsurance")} />
                 <Field label="Car maintenance" term="car maintenance" prefix="$" value={life.carMaintenance} onChange={setField("carMaintenance")} />
                 <Field label="Home maintenance" term="home maintenance" prefix="$" value={life.homeMaintenance} onChange={setField("homeMaintenance")} />
-                <Field label="Debt payments" prefix="$" value={life.debt} onChange={setField("debt")} />
+                <Field label={words(lang).other} prefix="$" value={life.otherDebt} onChange={setField("debt")} />
+                <Row k={words(lang).minimums} v={life.debt - num(life.otherDebt)} />
               </div>
               <Field label="Fun / discretionary" prefix="$" value={life.fun} onChange={setField("fun")} />
               <div className="haf-grid2">
@@ -3217,6 +3250,7 @@ function RealLifeModule({
 }
 
 function SnapshotDashboard({
+  planning, moves,
   m,
   life,
   committed,
@@ -3240,23 +3274,10 @@ function SnapshotDashboard({
   setModule,
 }) {
   const lang = useContext(LanguageContext);
-  const moveOptions = [
-    { key: "home", label: "Buy a home", icon: Home },
-    { key: "rent", label: "Rent / move", icon: KeyRound },
-    { key: "car", label: "Buy a car", icon: Car },
-    { key: "child", label: "Baby / child", icon: Baby },
-  ];
-  const stackOptions = [
-    { key: "home", label: "Buy a home", monthly: homeMonthlyDelta, upfront: m.cashToClose, icon: Home },
-    { key: "rent", label: "Rent / move", monthly: rentMoveMonthlyDelta, upfront: rentMoveUpfront, icon: KeyRound },
-    { key: "car", label: "Buy a car", monthly: carMonthly, upfront: carCashDue, icon: Car },
-    { key: "child", label: "Baby / child", monthly: childMonthly, upfront: childUpfront, icon: Baby },
-  ].filter((move) => enabledMoves[move.key]);
-  const selectedStack = stackOptions.filter((move) => stackMoves[move.key]);
-  const stackMonthly = selectedStack.reduce((sum, move) => sum + move.monthly, 0);
-  const stackUpfront = selectedStack.reduce((sum, move) => sum + move.upfront, 0);
-  const stackCushionAfter = baseMonthlyCushion - stackMonthly;
-  const stackSavingsAfter = num(life.savingsBalance) - stackUpfront;
+  const moveOptions = moves;
+  const { available: stackOptions, selected: selectedStack } = planning;
+  const { monthly: stackMonthly, upfront: stackUpfront, remaining: stackCushionAfter,
+    savings: stackSavingsAfter } = compare(selectedStack, baseMonthlyCushion, planning.savings);
   const stackEmergencyKeep = num(life.emergencyKeep);
   const stackTone =
     !selectedStack.length
@@ -3313,7 +3334,7 @@ function SnapshotDashboard({
               <h3><T>Stack moves together</T></h3>
               <p><T>Mix scenarios to see whether a few big choices can fit at the same time.</T></p>
             </div>
-            <Badge tone={stackTone}>{stackLabel}</Badge>
+            {!housingConflict && <Badge tone={stackTone}>{stackLabel}</Badge>}
           </div>
           <div className="haf-check-grid">
             {stackOptions.map(({ key, label, icon: Icon }) => (
@@ -3328,6 +3349,8 @@ function SnapshotDashboard({
               </label>
             ))}
           </div>
+          <Comparison {...planning} />
+          {!housingConflict && <>
           <div className="haf-target-grid">
             <Mini k="Monthly impact" v={`${stackMonthly >= 0 ? "+" : ""}${usd0(stackMonthly)}/mo`} accent />
             <Mini k="Upfront cash" v={usd0(stackUpfront)} />
@@ -3360,15 +3383,14 @@ function SnapshotDashboard({
           )}
           {selectedStack.length > 0 && (
             <Flag tone={housingConflict || stackTone === "bad" ? "bad" : stackTone === "warn" ? "warn" : "ok"} icon={housingConflict || stackTone === "bad" ? AlertTriangle : CheckCircle2}>
-              {housingConflict
-                ? "Buying a home and renting/moving are usually alternate housing paths, so compare them separately unless you truly expect both."
-                : stackTone === "bad"
+              {stackTone === "bad"
                 ? "This combination breaks either monthly cushion or emergency savings. It needs a smaller move, more cash, or more income."
                 : stackTone === "warn"
                 ? "This combination can work, but it leaves little room for surprises."
                 : "This combination keeps monthly cushion and emergency savings intact."}
             </Flag>
           )}
+          </>}
         </section>
 
         <section className="haf-panel">
@@ -3440,7 +3462,7 @@ function SnapshotDashboard({
               {committed.map((event) => (
                 <div key={`${event.type}-${event.date}`} className="haf-event">
                   <b>{tr(event.label, lang)}</b>
-                  <span>{usd0(event.monthlyImpact)}/mo · {tr(`${usd0(event.cashImpact)} cash`, lang)}</span>
+                  <span>{usd0(event.monthlyImpact)}{tr("/mo", lang)} · {tr(`${usd0(event.cashImpact)} cash`, lang)}</span>
                 </div>
               ))}
             </div>
@@ -3485,7 +3507,7 @@ function RentMoveModule({ plan, setField, activeHousing, currentUtilities, month
               <div>
                 <div className="haf-verdict-k">{tr("This move changes monthly life by", lang)}</div>
                 <div className="haf-verdict-v" style={{ color: tone === "bad" ? C.coral : tone === "warn" ? C.amber : C.emerald }}>
-                  {monthlyDelta >= 0 ? "+" : ""}{usd0(monthlyDelta)}<span>/mo</span>
+                  {monthlyDelta >= 0 ? "+" : ""}{usd0(monthlyDelta)}<span>{tr("/mo", lang)}</span>
                 </div>
                 <div className="haf-verdict-sub">{tr(`Leaves ${usd0(cushionAfter)}/mo after your current life snapshot.`, lang)}</div>
               </div>
@@ -3580,7 +3602,7 @@ function CarModule({
               <Field label="Gas / charging" prefix="$" value={plan.fuel} onChange={setField("fuel")} />
               <Field label="Maintenance" prefix="$" value={plan.maintenance} onChange={setField("maintenance")} />
               <div className="haf-field-foot haf-foot-sum">
-                {tr("Estimated loan payment", lang)}: <b>{usd0(loanPayment)}/mo</b>
+                {tr("Estimated loan payment", lang)}: <b>{usd0(loanPayment)}{tr("/mo", lang)}</b>
               </div>
             </div>
           </section>
@@ -3591,7 +3613,7 @@ function CarModule({
               <div>
                 <div className="haf-verdict-k">{tr("This car adds", lang)}</div>
                 <div className="haf-verdict-v" style={{ color: tone === "bad" ? C.coral : tone === "warn" ? C.amber : C.emerald }}>
-                  {usd0(monthly)}<span>/mo</span>
+                  {usd0(monthly)}<span>{tr("/mo", lang)}</span>
                 </div>
                 <div className="haf-verdict-sub">
                   {tr(`Leaves ${usd0(cushionAfter)}/mo monthly cushion and ${usd0(savingsAfter)} saved after down payment.`, lang)}
@@ -3698,7 +3720,7 @@ function ChildModule({ plan, setField, monthly, upfront, baseMonthlyCushion, sav
               <div>
                 <div className="haf-verdict-k">{tr(label, lang)} {tr("adds about", lang)}</div>
                 <div className="haf-verdict-v" style={{ color: tone === "bad" ? C.coral : tone === "warn" ? C.amber : C.emerald }}>
-                  {usd0(monthly)}<span>/mo</span>
+                  {usd0(monthly)}<span>{tr("/mo", lang)}</span>
                 </div>
                 <div className="haf-verdict-sub">
                   {tr(`Leaves ${usd0(cushionAfter)}/mo monthly cushion and ${usd0(savingsAfter)} saved after upfront costs.`, lang)}
@@ -3826,7 +3848,7 @@ function RevBar({ label, value, max, color }) {
   const w = max > 0 ? clamp((value / max) * 100, 0, 100) : 0;
   return (
     <div className="haf-revbar">
-      <div className="haf-revbar-top"><span>{tr(label, lang)}</span><b>{usd0(value)}/mo</b></div>
+      <div className="haf-revbar-top"><span>{tr(label, lang)}</span><b>{usd0(value)}{tr("/mo", lang)}</b></div>
       <div className="haf-revbar-track">
         <div className="haf-revbar-fill" style={{ width: `${w}%`, background: color }} />
       </div>
@@ -3838,7 +3860,6 @@ function RevBar({ label, value, max, color }) {
 /*  styles                                                            */
 /* ------------------------------------------------------------------ */
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;450;500;600;700&display=swap');
 
 .haf *{box-sizing:border-box;}
 .haf{
@@ -4105,6 +4126,44 @@ const CSS = `
 }
 @media (max-width:480px){
   .haf-grid2{grid-template-columns:1fr;}
+}
+.haf .haf-title{font-size:32px;letter-spacing:0;color:#193545}
+.haf .haf-module-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 8px}
+.haf .haf-module-tab{min-width:0;white-space:normal;border-radius:8px;padding:9px;min-height:44px}
+.haf .haf-module-tab svg{flex-shrink:0}
+.haf .haf-vital:first-child{background:#193545;color:white}
+.haf .haf-vital:first-child :is(.haf-vital-top,.haf-vital-sub,svg){color:#dfeee8}
+.haf .haf-vital,.haf .haf-check-card,.haf .haf-panel{border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.haf :focus-visible{outline:3px solid #b27622;outline-offset:2px}
+.plan-tools,.planning button,.plan-tools button{display:flex;align-items:center;gap:8px}
+.plan-tools{justify-content:space-between;margin-bottom:16px;font-size:14px;flex-wrap:wrap}
+.plan-tools summary{cursor:pointer;color:var(--teal);font-weight:600}
+.planning button,.plan-tools button{background:var(--teal);color:white;padding:10px 14px;border:0;cursor:pointer;border-radius:8px;font-size:14px;min-height:44px}
+.planning{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);background:white;font-size:14px}
+.planning section{padding:22px;min-width:0}
+.planning h2{margin:0;font:600 24px Georgia,serif}
+.planning p{color:#40565c}
+.planning fieldset{border:0;border-top:1px solid var(--line);margin:14px 0;padding:10px 0;min-width:0}
+.planning legend{color:var(--teal);font-weight:bold}
+.plan-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+.plan-fields button{justify-self:end;background:#933d31}
+.planning button+.haf-field{margin-top:20px}
+.plan-table{width:100%;table-layout:fixed;border-collapse:collapse;margin:15px 0;font-size:14px;overflow-wrap:anywhere}
+.plan-table :is(th,td){padding:10px 4px;text-align:right;border-bottom:1px solid var(--line)}
+.plan-table th:first-child{text-align:left}
+.plan-table thead,.plan-table small{color:var(--teal)}
+.plan-table small{display:block;font-size:inherit}
+.plan-bar{display:block;background:var(--teal);height:6px;border-radius:3px;margin-top:5px}
+.short{color:#a23626;font-weight:700}
+@media(max-width:840px){
+  .planning{grid-template-columns:100%}
+  .planning section{padding:14px}
+  .haf .haf-module-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .haf .haf-title{font-size:25px}
+  .haf .haf-language{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
+  .plan-table{font-size:13px}
+  .haf .haf-input input{font-size:16px}
+  .haf :is(.haf-layout,.haf-dashboard-grid,.haf-rebuild)>*{min-width:0}
 }
 @media (prefers-reduced-motion:reduce){
   .haf *{animation:none !important;transition:none !important;}
