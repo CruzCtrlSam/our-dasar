@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Home Affordability Studio</title>
+    <title>Our Dasar</title>
+    <link rel="icon" type="image/svg+xml" href="./src/our-dasar-icon.svg" />
   </head>
   <body>
     <div id="root"></div>
@@ -13,7 +14,9 @@
         css.rel = "stylesheet";
         css.href = "./dist/assets/main.css";
         document.head.appendChild(css);
-        import(/* @vite-ignore */ "./dist/assets/main.js");
+        const bundle = document.createElement("script");
+        bundle.src = "./dist/assets/main.js";
+        document.body.appendChild(bundle);
       } else {
         import("/src/main.jsx");
       }
