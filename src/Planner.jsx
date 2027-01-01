@@ -64,7 +64,14 @@ export function Report(props) {
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
   return <div className="plan-tools">
-    <details><summary>{w.preview}</summary><p>{w.pass}</p></details>
+    <details>
+      <summary>{w.preview}</summary>
+      <div className="offers">
+        <section><strong>{w.pass}</strong><b>{w.intro}</b>{w.renew}</section>
+        <section><strong>{w.bundle}</strong><b>{w.once}</b>{w.files}</section>
+      </div>
+      <p>{w.disabled}</p>
+    </details>
     <button title={w.private} onClick={download}><Download size={17}/>{w.report}</button>
   </div>;
 }

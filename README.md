@@ -45,23 +45,24 @@ editing and existing report access free after expiry. Before selling, approve
 the premium scope and move any paid operations behind an authenticated API.
 Static Pages, local storage, a return URL or a client clock cannot grant access.
 
-1. Approve terms, refund/privacy policy, provider and account recovery. Provision
-   a separate HTTPS service, authenticated sessions, restricted database,
-   sandbox secrets and provider-hosted **one-time** checkout. No subscription,
-   stored-card renewal, lifetime option or financial profile in checkout metadata.
-2. Server creates an order for the authenticated account, fixed 199 USD cents.
-   Verify signed webhook and retrieve successful captured payment from provider.
-   Match environment, merchant, order, currency, amount and account. Deduplicate
-   event IDs and enforce unique payment ID atomically. Store provider-confirmed
-   paid_at UTC, expires_at = paid_at + 2,592,000 seconds and revocation status.
-3. Check paid_at <= server_now < expires_at and not revoked on each protected
-   request. Return the exact expiry to display locally. Handle refunds/disputes,
-   missing events and reconciliation. Only a new explicit checkout after expiry
-   grants another period. No checkout or entitlement simulation in this build.
-4. Sandbox-test wrong amount/account, invalid signatures, replay, cancellation,
-   refund, time boundary just before/at expiry, client tampering and manual
-   repurchase before seeking production approval. Never push this branch to
-   main for testing: that triggers Pages.
+1. Verify the seller, terms, privacy, tax and refund policy. Provision secure
+   authentication, an HTTPS backend, a restricted database and sandbox secrets.
+   No financial profile data in payment metadata. No checkout in this build.
+2. App subscription: USD 299 cents for month one, then 499 cents monthly until
+   canceled. Use a monthly price and first-invoice discount for eligible buyers.
+   Require explicit renewal consent, display next charge and date before payment,
+   provide self-service cancellation, and prevent duplicate subscriptions.
+   Never convert previous one-time purchases into recurring charges.
+3. Bundle: separate one-time USD 2499-cent order for the English PDF and XLSX.
+   No app access. Store files outside Pages and Git. Issue short-lived private
+   download links only after verified payment and order ownership checks.
+4. Verify signed webhook events against provider records, matching account,
+   environment, price, discount, currency, tax, amount, customer and order.
+   Deduplicate event and payment IDs atomically. Authorize app features on
+   the server using verified paid invoice periods and revocation status.
+5. Sandbox-test first charge, renewal, failed payment, cancellation at period end,
+   duplicate events, refund, dispute, invalid signatures, expired links and
+   cross-account access before launch approval. Never push to main for testing.
 
 No contact link, lead form, analytics or data transfer. Keep referrals off
 pending Sam and carrier review of localized disclosures, applicable licensing,

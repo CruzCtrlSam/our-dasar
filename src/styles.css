@@ -17,3 +17,20 @@ button,
 input {
   font: inherit;
 }
+
+.plan-tools details[open] { width: 100%; }
+.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.offers section {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+.offers strong, .offers b { display: block; }
+.offers strong { color: var(--teal); }
+.offers b { font-size: 18px; margin: 6px 0; }
