@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
+import wordmark from "./src/our-dasar.svg";
 import { defaults, minimums, compare } from "./src/planning.mjs";
 import { words, Planner, Report, Comparison } from "./src/Planner.jsx";
 import {
@@ -2518,7 +2519,7 @@ export default function App() {
         <header className="haf-head">
           <div className="haf-head-top">
             <div>
-              <div className="haf-eyebrow">Our Dasar</div>
+              <img className="haf-wordmark" src={wordmark} alt="Our Dasar" width="172" height="40" />
               <h1 className="haf-title">{w.title}</h1>
             </div>
             <label className="haf-language">
@@ -3879,7 +3880,7 @@ const CSS = `
 
 /* header */
 .haf-head-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;}
-.haf-eyebrow{font-size:12px;font-weight:600;letter-spacing:0;text-transform:uppercase;color:${C.teal};}
+.haf-wordmark{display:block;max-width:100%;height:auto;margin:0 0 14px -2px;}
 .haf-title{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(28px,4.4vw,44px);
   line-height:1.04;margin:8px 0 0;letter-spacing:0;}
 .haf-lede{max-width:62ch;color:var(--soft);font-size:15px;margin:12px 0 0;}
