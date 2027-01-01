@@ -81,7 +81,7 @@ export function Comparison(props) {
       <tbody>{rows.map(r => <tr key={r.name}>
         <th scope="row">{r.name}
           {debtView ? <small>{usd(r.remaining)}</small> :
-            <span aria-hidden="true" className="plan-bar" style={{width: 100*Math.abs(r.remaining)/max+"%",background:r.remaining<0?"#ab4530":undefined}}/>}
+            <span aria-hidden="true" className="plan-bar" style={{width: 100*Math.abs(r.remaining)/max+"%",background:r.remaining<0?"var(--deficit)":undefined}}/>}
         </th>
         {[debtView ? r.extra : r.remaining, debtView ? r.free : r.savings].map((n,i) =>
           <td key={i} className={n<0 ? "short" : ""}>{usd(n)}</td>)}

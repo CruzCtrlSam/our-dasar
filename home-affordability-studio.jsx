@@ -12,15 +12,15 @@ import {
 } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
-/*  palette — teal = the "home" identity; green/amber/coral = health  */
+/* Brand accents stay separate from high-contrast status text. */
 /* ------------------------------------------------------------------ */
 const C = {
-  ink: "#17262B", inkSoft: "#5C6E70", line: "#DCE3DE",
-  paper: "#FFFFFF", ground: "#EAEEEA",
-  teal: "#16635A", tealDeep: "#0E4A43", tealSoft: "#E2EDEA",
-  emerald: "#3F9D6D", amber: "#D9962E", coral: "#D8553F",
-  childcare: "#6B8F9C", groceries: "#8AA67E", transport: "#C2A06B",
-  debt: "#B5746A", fun: "#9A7AA0", savings: "#3F9D6D",
+  ink: "#01223F", inkSoft: "#455E71", line: "#D5E1E8",
+  paper: "#FFFFFF", ground: "#F4F6F6", white: "#FCFCFD",
+  teal: "#006974", tealDeep: "#014378", tealSoft: "#E7F6F7",
+  emerald: "#146342", amber: "#805000", coral: "#AB332C",
+  aqua: "#129AA9", groceries: "#A2D9CA", gold: "#FDC439",
+  debt: "#A85045", fun: "#776299", sage: "#63C48A", media: "#91B5DB", vehicle: "#B77924",
 };
 
 /* ------------------------------------------------------------------ */
@@ -2027,14 +2027,15 @@ function Group({ icon: Icon, title, open, onToggle, children }) {
 function Badge({ tone, children }) {
   const lang = useContext(LanguageContext);
   const map = {
-    ok: { bg: "#E7F2EB", fg: C.emerald },
-    warn: { bg: "#FBF1DE", fg: "#A86F12" },
+    ok: { bg: "#DDF6E7", fg: C.emerald },
+    warn: { bg: "#FFF1C9", fg: "#805000" },
     bad: { bg: "#FBE7E2", fg: C.coral },
     neutral: { bg: C.tealSoft, fg: C.tealDeep },
   };
   const s = map[tone] || map.neutral;
   return (
     <span className="haf-badge" style={{ background: s.bg, color: s.fg }}>
+      {(tone === "warn" || tone === "bad") && <AlertTriangle size={13} aria-hidden="true" />}
       {typeof children === "string" ? tr(children, lang) : children}
     </span>
   );
@@ -2075,7 +2076,7 @@ const CurrencyTip = ({ active, payload, label, suffix }) => {
       <div className="haf-tip-x">{tr(label + suffix, lang)}</div>
       {payload.map((p, i) => (
         <div key={i} className="haf-tip-row">
-          <span style={{ color: p.color }}>{tr(p.name, lang)}</span>
+          <span >{tr(p.name, lang)}</span>
           <b>{usd0(p.value)}</b>
         </div>
       ))}
@@ -2338,36 +2339,36 @@ export default function App() {
 
   /* budget-bar segment builders */
   const segNow = [
-    { label: "Rent + utilities", value: m.nowHousing, color: C.teal },
-    { label: "Internet + media", value: num(internet) + num(streaming) + num(cable) + num(subscriptions), color: C.fun },
-    { label: "Childcare", value: num(childcare), color: C.childcare },
+    { label: "Rent + utilities", value: m.nowHousing, color: C.tealDeep },
+    { label: "Internet + media", value: num(internet) + num(streaming) + num(cable) + num(subscriptions), color: C.media },
+    { label: "Childcare", value: num(childcare), color: C.aqua },
     { label: "Groceries", value: num(groceries), color: C.groceries },
-    { label: "Transportation", value: num(transport), color: C.transport },
-    { label: "Vehicle", value: num(carPayment) + num(carInsurance) + num(carMaintenance), color: C.childcare },
-    { label: "Home upkeep", value: num(homeMaintenance), color: C.tealDeep },
+    { label: "Transportation", value: num(transport), color: C.gold },
+    { label: "Vehicle", value: num(carPayment) + num(carInsurance) + num(carMaintenance), color: C.vehicle },
+    { label: "Home upkeep", value: num(homeMaintenance), color: C.ink },
     { label: "Debt", value: num(debt), color: C.debt },
     { label: "Fun", value: num(fun), color: C.fun },
-    ...(m.savingsNow > 0 ? [{ label: "Savings", value: m.savingsNow, color: C.savings }] : []),
+    ...(m.savingsNow > 0 ? [{ label: "Savings", value: m.savingsNow, color: C.sage }] : []),
   ];
   const segPost = [
-    { label: "Home (all-in)", value: m.housingMo, color: C.teal },
-    { label: "Internet + media", value: num(internet) + num(streaming) + num(cable) + num(subscriptions), color: C.fun },
-    { label: "Childcare", value: num(childcare), color: C.childcare },
+    { label: "Home (all-in)", value: m.housingMo, color: C.tealDeep },
+    { label: "Internet + media", value: num(internet) + num(streaming) + num(cable) + num(subscriptions), color: C.media },
+    { label: "Childcare", value: num(childcare), color: C.aqua },
     { label: "Groceries", value: num(groceries), color: C.groceries },
-    { label: "Transportation", value: num(transport), color: C.transport },
-    { label: "Vehicle", value: num(carPayment) + num(carInsurance) + num(carMaintenance), color: C.childcare },
-    { label: "Home upkeep", value: num(homeMaintenance), color: C.tealDeep },
+    { label: "Transportation", value: num(transport), color: C.gold },
+    { label: "Vehicle", value: num(carPayment) + num(carInsurance) + num(carMaintenance), color: C.vehicle },
+    { label: "Home upkeep", value: num(homeMaintenance), color: C.ink },
     { label: "Debt", value: num(debt), color: C.debt },
     { label: "Fun", value: num(fun), color: C.fun },
-    ...(m.savingsPost > 0 ? [{ label: "Savings", value: m.savingsPost, color: C.savings }] : []),
+    ...(m.savingsPost > 0 ? [{ label: "Savings", value: m.savingsPost, color: C.sage }] : []),
   ];
   const legend = [
-    { label: "Home", color: C.teal }, { label: "Childcare", color: C.childcare },
-    { label: "Groceries", color: C.groceries }, { label: "Transport", color: C.transport },
-    { label: "Media", color: C.fun },
-    { label: "Vehicle", color: C.childcare }, { label: "Upkeep", color: C.tealDeep },
+    { label: "Home", color: C.tealDeep }, { label: "Childcare", color: C.aqua },
+    { label: "Groceries", color: C.groceries }, { label: "Transport", color: C.gold },
+    { label: "Media", color: C.media },
+    { label: "Vehicle", color: C.vehicle }, { label: "Upkeep", color: C.ink },
     { label: "Debt", color: C.debt }, { label: "Fun", color: C.fun },
-    { label: "Savings", color: C.savings },
+    { label: "Savings", color: C.sage },
   ];
 
   const cutMax = Math.max(
@@ -2918,21 +2919,21 @@ export default function App() {
 
                 <div className="haf-chart">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={timelineSeries} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                    <AreaChart data={timelineSeries} margin={{ top: 8, right: 19, left: 4, bottom: 0 }}>
                       <defs>
                         <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={C.teal} stopOpacity={0.28} />
-                          <stop offset="100%" stopColor={C.teal} stopOpacity={0.02} />
+                          <stop offset="0%" stopColor={C.aqua} stopOpacity={0.28} />
+                          <stop offset="100%" stopColor={C.aqua} stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid stroke={C.line} vertical={false} />
-                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: C.inkSoft }} tickLine={false} axisLine={{ stroke: C.line }}
+                      <XAxis minTickGap={16} interval="preserveStartEnd" dataKey="month" tick={{ fontSize: 12, fill: C.inkSoft }} tickLine={false} axisLine={{ stroke: C.line }}
                         tickFormatter={(v) => `${v}m`} />
-                      <YAxis tick={{ fontSize: 11, fill: C.inkSoft }} tickLine={false} axisLine={false}
+                      <YAxis tick={{ fontSize: 12, fill: C.inkSoft }} tickLine={false} axisLine={false}
                         width={48} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} />
                       <Tooltip content={<CurrencyTip suffix=" mo" />} />
                       <ReferenceLine y={m.target} stroke={C.amber} strokeDasharray="4 4"
-                        label={{ value: tr("target", language), fill: C.amber, fontSize: 11, position: "insideTopRight" }} />
+                        label={{ value: tr("target", language), fill: C.amber, fontSize: 12, position: "insideTopRight" }} />
                       <Area name="Savings" type="monotone" dataKey="balance" stroke={C.teal} strokeWidth={2.4} fill="url(#gT)" />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -3036,21 +3037,21 @@ export default function App() {
 
                 <div className="haf-chart">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={stress.series} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
+                    <AreaChart data={stress.series} margin={{ top: 8, right: 19, left: 4, bottom: 0 }}>
                       <defs>
                         <linearGradient id="gS" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={C.coral} stopOpacity={0.26} />
-                          <stop offset="100%" stopColor={C.coral} stopOpacity={0.02} />
+                          <stop offset="0%" stopColor={C.aqua} stopOpacity={0.26} />
+                          <stop offset="100%" stopColor={C.aqua} stopOpacity={0.02} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid stroke={C.line} vertical={false} />
-                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: C.inkSoft }} tickLine={false}
+                      <XAxis minTickGap={16} interval="preserveStartEnd" dataKey="month" tick={{ fontSize: 12, fill: C.inkSoft }} tickLine={false}
                         axisLine={{ stroke: C.line }} tickFormatter={(v) => `${v}m`} />
-                      <YAxis tick={{ fontSize: 11, fill: C.inkSoft }} tickLine={false} axisLine={false}
+                      <YAxis tick={{ fontSize: 12, fill: C.inkSoft }} tickLine={false} axisLine={false}
                         width={48} tickFormatter={(v) => `$${Math.round(v / 1000)}k`} />
                       <Tooltip content={<CurrencyTip suffix=" mo" />} />
-                      <ReferenceLine y={0} stroke={C.coral} strokeWidth={1.4} />
-                      <Area name="Cushion" type="monotone" dataKey="buffer" stroke={C.coral} strokeWidth={2.4} fill="url(#gS)" />
+                      <ReferenceLine y={0} strokeDasharray="4 3" stroke={C.coral} strokeWidth={1.4} />
+                      <Area name="Cushion" type="monotone" dataKey="buffer" stroke={C.tealDeep} strokeWidth={2.4} fill="url(#gS)" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -3832,8 +3833,8 @@ function Mini({ k, v, accent }) {
 function Flag({ tone, icon: Icon, children }) {
   const lang = useContext(LanguageContext);
   const map = {
-    ok: { bg: "#EAF4EE", bd: "#C4E1CF", fg: C.emerald },
-    warn: { bg: "#FBF3E2", bd: "#EDD9AE", fg: "#A86F12" },
+    ok: { bg: "#ECF9F1", bd: "#63C48A", fg: C.emerald },
+    warn: { bg: "#FFF7E1", bd: "#FDC439", fg: "#805000" },
     bad: { bg: "#FBE9E4", bd: "#EFC7BB", fg: C.coral },
   }[tone];
   return (
@@ -3863,11 +3864,11 @@ const CSS = `
 
 .haf *{box-sizing:border-box;}
 .haf{
-  --ink:${C.ink};--soft:${C.inkSoft};--line:${C.line};--teal:${C.teal};
+  --deficit:${C.coral};--ink:${C.ink};--soft:${C.inkSoft};--line:${C.line};--teal:${C.teal};
   font-family:'Inter',system-ui,-apple-system,sans-serif;
   color:var(--ink);
   background:
-    radial-gradient(900px 360px at 78% -8%, #DCEAE5 0%, transparent 60%),
+    linear-gradient(180deg, #FDFBF4, transparent 440px),
     ${C.ground};
   min-height:100%;
   -webkit-font-smoothing:antialiased;
@@ -3878,14 +3879,14 @@ const CSS = `
 
 /* header */
 .haf-head-top{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;}
-.haf-eyebrow{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:${C.teal};}
+.haf-eyebrow{font-size:12px;font-weight:600;letter-spacing:0;text-transform:uppercase;color:${C.teal};}
 .haf-title{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:clamp(28px,4.4vw,44px);
-  line-height:1.04;margin:8px 0 0;letter-spacing:-.01em;}
+  line-height:1.04;margin:8px 0 0;letter-spacing:0;}
 .haf-lede{max-width:62ch;color:var(--soft);font-size:15px;margin:12px 0 0;}
 .haf-language{display:flex;align-items:flex-start;gap:7px;flex-direction:column;background:${C.paper};
   border:1px solid var(--line);border-radius:12px;padding:10px 11px;min-width:152px;}
-.haf-language span{font-size:11.5px;font-weight:650;color:${C.teal};text-transform:uppercase;letter-spacing:.08em;}
-.haf-language select{width:100%;border:0;background:#F7F9F7;border-radius:8px;padding:8px 9px;
+.haf-language span{font-size:11.5px;font-weight:650;color:${C.teal};text-transform:uppercase;letter-spacing:0;}
+.haf-language select{width:100%;border:0;background:${C.white};border-radius:8px;padding:8px 9px;
   font:inherit;font-size:13px;font-weight:650;color:var(--ink);outline:none;cursor:pointer;}
 
 .haf-module-tabs{display:flex;gap:8px;margin:24px 0 20px;overflow-x:auto;padding-bottom:2px;}
@@ -3893,7 +3894,8 @@ const CSS = `
   background:${C.paper};color:var(--soft);font:inherit;font-size:13.5px;font-weight:600;padding:11px 14px;
   border-radius:12px;cursor:pointer;white-space:nowrap;min-width:132px;transition:.15s;}
 .haf-module-tab svg{color:${C.teal};}
-.haf-module-tab.on{background:${C.teal};border-color:${C.teal};color:#fff;}
+.haf-module-tab:hover:not(.on),.haf-tab:hover:not(.on){background:${C.tealSoft};color:${C.tealDeep}}
+.haf-module-tab.on{background:${C.tealDeep};border-color:${C.tealDeep};color:#fff;}
 .haf-module-tab.on svg{color:#fff;}
 
 /* vitals */
@@ -3902,7 +3904,7 @@ const CSS = `
   box-shadow:0 1px 0 rgba(20,40,40,.02);}
 .haf-vital-top{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:12.5px;font-weight:500;}
 .haf-vital-top svg{color:${C.teal};}
-.haf-vital-v{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:27px;margin:8px 0 4px;letter-spacing:-.01em;}
+.haf-vital-v{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:27px;margin:8px 0 4px;letter-spacing:0;}
 .haf-vital-sub{font-size:12px;color:var(--soft);min-height:18px;}
 
 /* layout */
@@ -3922,8 +3924,8 @@ const CSS = `
 .haf-field{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .haf-field-label{font-size:12.5px;font-weight:500;color:var(--soft);display:flex;align-items:center;
   justify-content:space-between;gap:8px;min-width:0;}
-.haf-field-hint{color:#9AA8A6;font-weight:400;font-size:11.5px;}
-.haf-term{border-bottom:1px dotted #9AA8A6;cursor:help;text-underline-offset:3px;position:relative;
+.haf-field-hint{color:#516B7D;font-weight:400;font-size:11.5px;}
+.haf-term{border-bottom:1px dotted #516B7D;cursor:help;text-underline-offset:3px;position:relative;
   display:inline-flex;align-items:center;min-width:0;}
 .haf-bubble{position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;width:max-content;max-width:min(280px,80vw);
   background:${C.ink};color:#fff;border-radius:10px;padding:9px 11px;font-size:12px;font-weight:500;
@@ -3932,9 +3934,9 @@ const CSS = `
   letter-spacing:0;}
 .haf-bubble::after{content:"";position:absolute;left:14px;top:100%;border:6px solid transparent;border-top-color:${C.ink};}
 .haf-term:hover .haf-bubble,.haf-term:focus-visible .haf-bubble{opacity:1;transform:translateY(0);}
-.haf-input{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;
-  background:#FBFCFB;overflow:hidden;transition:border-color .15s,box-shadow .15s;}
-.haf-input:focus-within{border-color:${C.teal};box-shadow:0 0 0 3px ${C.tealSoft};}
+.haf-input{display:flex;align-items:center;border:1px solid #788F9E;border-radius:10px;
+  background:${C.white};overflow:hidden;transition:border-color .15s,box-shadow .15s;}
+.haf-input:focus-within{border-color:${C.tealDeep};box-shadow:0 0 0 2px ${C.tealDeep};}
 .haf-input input{flex:1;min-width:0;border:0;background:none;padding:9px 11px;font:inherit;
   font-size:14.5px;font-weight:550;color:var(--ink);text-align:right;outline:none;font-variant-numeric:tabular-nums;}
 .haf-affix{padding:0 4px 0 11px;color:var(--soft);font-size:13.5px;}
@@ -3945,7 +3947,7 @@ const CSS = `
 .haf-foot-sum{padding-top:4px;border-top:1px dashed var(--line);}
 
 /* segmented controls */
-.haf-seg{display:inline-flex;background:#EEF2EF;border-radius:9px;padding:3px;gap:2px;}
+.haf-seg{display:inline-flex;background:#E8EFF4;border-radius:9px;padding:3px;gap:2px;}
 .haf-seg button{border:0;background:none;cursor:pointer;font:inherit;font-size:12.5px;font-weight:550;
   color:var(--soft);padding:6px 12px;border-radius:7px;transition:.15s;white-space:nowrap;}
 .haf-seg button.on{background:${C.paper};color:${C.tealDeep};box-shadow:0 1px 2px rgba(20,40,40,.08);}
@@ -3957,10 +3959,10 @@ const CSS = `
 .haf-main{min-width:0;}
 .haf-tabs{display:flex;gap:6px;background:${C.paper};border:1px solid var(--line);
   border-radius:13px;padding:5px;margin-bottom:16px;overflow-x:auto;}
-.haf-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;cursor:pointer;
+.haf-tab{background:${C.white};flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;cursor:pointer;
   font:inherit;font-size:13.5px;font-weight:550;color:var(--soft);padding:10px 8px;border-radius:9px;
   transition:.15s;white-space:nowrap;}
-.haf-tab.on{background:${C.teal};color:#fff;}
+.haf-tab.on{background:${C.tealDeep};color:#fff;}
 .haf-tab.on svg{color:#fff;}
 
 .haf-panel{background:${C.paper};border:1px solid var(--line);border-radius:16px;padding:22px;
@@ -3976,34 +3978,34 @@ const CSS = `
 .haf-single{animation:fade .25s ease;}
 .haf-check-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
 .haf-check-card{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:12px;
-  background:#F7F9F7;padding:12px 13px;font-size:13px;font-weight:650;color:var(--soft);cursor:pointer;
+  background:${C.white};padding:12px 13px;font-size:13px;font-weight:650;color:var(--soft);cursor:pointer;
   min-width:0;}
 .haf-check-card input{width:16px;height:16px;accent-color:${C.teal};flex-shrink:0;}
 .haf-check-card svg{color:${C.teal};flex-shrink:0;}
 .haf-check-card span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.haf-check-card.is-on{background:${C.tealSoft};border-color:#BCD8D1;color:${C.tealDeep};}
+.haf-check-card.is-on{background:${C.tealSoft};border-color:${C.teal};color:${C.tealDeep};}
 .haf-plan-stack{display:flex;flex-direction:column;gap:10px;}
 .haf-plan-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;
-  border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:#F7F9F7;text-align:left;
+  border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:${C.white};text-align:left;
   font:inherit;color:inherit;cursor:pointer;width:100%;}
-.haf-plan-card:hover{border-color:#BCD8D1;background:#F2F7F5;}
+.haf-plan-card:hover{border-color:#69A7AE;background:#EDF7FA;}
 .haf-plan-card svg{color:${C.teal};}
 .haf-plan-card b{display:block;font-size:13.5px;font-weight:650;}
 .haf-plan-card span{display:block;font-size:12px;color:var(--soft);margin-top:2px;}
 .haf-event-list{display:flex;flex-direction:column;gap:9px;}
-.haf-event{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #F0F3F0;
+.haf-event{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #E8EFF4;
   padding:0 0 9px;font-size:13px;}
 .haf-event b{font-weight:650;}
 .haf-event span{color:var(--soft);text-align:right;}
 .haf-glossary{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;}
-.haf-glossary details{border:1px solid var(--line);border-radius:10px;background:#F7F9F7;padding:9px 11px;}
+.haf-glossary details{border:1px solid var(--line);border-radius:10px;background:${C.white};padding:9px 11px;}
 .haf-glossary summary{cursor:pointer;font-size:12.5px;font-weight:650;text-transform:capitalize;color:var(--ink);}
 .haf-glossary p{margin:7px 0 0;color:var(--soft);font-size:12.5px;line-height:1.45;}
-.haf-action-row{display:flex;align-items:center;gap:12px;border:1px solid #BCD8D1;background:${C.tealSoft};
+.haf-action-row{display:flex;align-items:center;gap:12px;border:1px solid #69A7AE;background:${C.tealSoft};
   border-radius:13px;padding:12px 14px;}
 .haf-action-row span{font-size:12.5px;color:${C.tealDeep};}
 .haf-primary-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;
-  background:${C.teal};color:#fff;font:inherit;font-size:13px;font-weight:650;padding:10px 13px;cursor:pointer;
+  background:${C.tealDeep};color:#fff;font:inherit;font-size:13px;font-weight:650;padding:10px 13px;cursor:pointer;
   white-space:nowrap;}
 .haf-next-room{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:18px;}
 
@@ -4012,14 +4014,15 @@ const CSS = `
 .haf-verdict-flush{margin-top:-2px;}
 .haf-verdict-k{font-size:13px;color:var(--soft);font-weight:500;}
 .haf-verdict-v{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:42px;line-height:1;
-  letter-spacing:-.015em;margin:6px 0 6px;}
+  letter-spacing:0;margin:6px 0 6px;}
 .haf-verdict-v span{font-size:18px;font-weight:500;margin-left:5px;color:var(--soft);
   font-family:'Inter',sans-serif;}
 .haf-verdict-sub{font-size:13px;color:var(--soft);}
 .haf-arrow{color:${C.amber};font-weight:550;}
 
-.haf-badge{display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;
-  padding:4px 9px;border-radius:20px;white-space:nowrap;}
+.haf-badge{gap:4px;display:inline-flex;align-items:center;font-size:11.5px;font-weight:600;
+  padding:4px 9px;border-radius:20px;max-width:100%;overflow-wrap:anywhere;}
+.haf-badge svg{flex-shrink:0;}
 
 /* flag callouts */
 .haf-flag{display:flex;gap:10px;align-items:flex-start;border:1px solid;border-radius:12px;
@@ -4031,7 +4034,7 @@ const CSS = `
   border-bottom:1px solid var(--line);padding:18px 0;}
 .haf-bbar-row{display:flex;align-items:center;gap:14px;}
 .haf-bbar-cap{width:88px;font-size:12.5px;font-weight:600;color:var(--soft);flex-shrink:0;}
-.haf-bbar-track{flex:1;height:30px;border-radius:8px;overflow:hidden;display:flex;background:#F0F3F0;
+.haf-bbar-track{flex:1;height:30px;border-radius:8px;overflow:hidden;display:flex;background:#E8EFF4;
   box-shadow:inset 0 0 0 1px rgba(20,40,40,.04);}
 .haf-bbar-seg{height:100%;transition:width .5s cubic-bezier(.4,0,.2,1);border-right:1.5px solid ${C.paper};}
 .haf-bbar-seg:last-child{border-right:0;}
@@ -4041,10 +4044,10 @@ const CSS = `
 
 /* rebuild table */
 .haf-rebuild{display:grid;grid-template-columns:1fr 1fr;gap:26px;}
-.haf-rebuild-col h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:${C.teal};
+.haf-rebuild-col h4{font-size:12px;text-transform:uppercase;letter-spacing:0;color:${C.teal};
   font-weight:600;margin:0 0 8px;}
 .haf-row{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:5px 0;
-  border-bottom:1px solid #F0F3F0;}
+  border-bottom:1px solid #E8EFF4;}
 .haf-row span{color:var(--soft);}
 .haf-row b{font-weight:600;}
 .haf-row.is-total{border-bottom:0;border-top:1.5px solid var(--line);margin-top:4px;padding-top:9px;}
@@ -4054,23 +4057,23 @@ const CSS = `
 
 /* mini target grid */
 .haf-target-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
-.haf-mini{background:#F7F9F7;border:1px solid var(--line);border-radius:11px;padding:11px 13px;
+.haf-mini{background:${C.white};border:1px solid var(--line);border-radius:11px;padding:11px 13px;
   display:flex;flex-direction:column;gap:3px;}
 .haf-mini span{font-size:11.5px;color:var(--soft);}
 .haf-mini b{font-size:16px;font-weight:600;font-family:'Fraunces',Georgia,serif;}
-.haf-mini.is-accent{background:${C.tealSoft};border-color:#BCD8D1;}
+.haf-mini.is-accent{background:${C.tealSoft};border-color:#69A7AE;}
 .haf-mini.is-accent b{color:${C.tealDeep};}
 
 /* sliders */
-.haf-slider-box{background:#F7F9F7;border:1px solid var(--line);border-radius:13px;padding:15px 16px;}
+.haf-slider-box{background:${C.white};border:1px solid var(--line);border-radius:13px;padding:15px 16px;}
 .haf-stress-controls{display:flex;flex-direction:column;gap:12px;}
 .haf-slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
   font-size:13.5px;margin-bottom:11px;color:var(--ink);}
 .haf-slider-head b{font-weight:650;}
 .haf-slider-out{font-size:12.5px;color:var(--soft);}
-.haf-slider-scale{display:flex;justify-content:space-between;font-size:11px;color:#9AA8A6;margin-top:7px;}
+.haf-slider-scale{display:flex;justify-content:space-between;font-size:11px;color:#516B7D;margin-top:7px;}
 .haf input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:5px;
-  background:#D9E2DD;outline:none;cursor:pointer;}
+  background:#91A9B8;outline:none;cursor:pointer;}
 .haf input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:19px;height:19px;
   border-radius:50%;background:${C.teal};border:3px solid #fff;box-shadow:0 1px 4px rgba(20,40,40,.25);cursor:pointer;}
 .haf input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:${C.teal};
@@ -4080,7 +4083,7 @@ const CSS = `
 /* chart */
 .haf-chart{height:248px;width:100%;}
 .haf-tip{background:${C.ink};color:#fff;border-radius:9px;padding:9px 11px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.2);}
-.haf-tip-x{opacity:.6;margin-bottom:4px;font-size:11px;}
+.haf-tip-x{color:${C.sage};margin-bottom:4px;font-size:11px;}
 .haf-tip-row{display:flex;justify-content:space-between;gap:16px;}
 .haf-tip-row b{font-weight:600;}
 
@@ -4089,10 +4092,10 @@ const CSS = `
 .haf-rev-bars{display:flex;flex-direction:column;gap:13px;}
 .haf-revbar-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}
 .haf-revbar-top b{font-weight:600;}
-.haf-revbar-track{height:13px;border-radius:7px;background:#EEF2EF;overflow:hidden;}
+.haf-revbar-track{height:13px;border-radius:7px;background:#E8EFF4;overflow:hidden;}
 .haf-revbar-fill{height:100%;border-radius:7px;transition:width .5s cubic-bezier(.4,0,.2,1);}
 
-.haf-foot{margin-top:24px;font-size:12px;color:#93A19F;max-width:70ch;}
+.haf-foot{margin-top:24px;font-size:12px;color:${C.inkSoft};max-width:70ch;}
 
 /* focus */
 .haf button:focus-visible,.haf a:focus-visible{outline:2px solid ${C.teal};outline-offset:2px;}
@@ -4116,8 +4119,8 @@ const CSS = `
   .haf-legend{padding-left:0;}
   .haf-bbar-cap{width:64px;font-size:11.5px;}
   .haf-verdict-v{font-size:34px;}
-  .haf-tab span{display:none;}
-  .haf-tab{flex:0 0 auto;padding:10px 14px;}
+  .haf-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .haf-tab{white-space:normal;min-height:44px;padding:8px 4px;}
   .haf-module-tab{min-width:112px;padding:10px 12px;font-size:13px;}
   .haf-glossary{grid-template-columns:1fr;}
   .haf-check-grid{grid-template-columns:1fr;}
@@ -4127,34 +4130,36 @@ const CSS = `
 @media (max-width:480px){
   .haf-grid2{grid-template-columns:1fr;}
 }
-.haf .haf-title{font-size:32px;letter-spacing:0;color:#193545}
+.haf .haf-title{font-size:32px;letter-spacing:0;color:${C.ink}}
 .haf .haf-module-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 8px}
 .haf .haf-module-tab{min-width:0;white-space:normal;border-radius:8px;padding:9px;min-height:44px}
 .haf .haf-module-tab svg{flex-shrink:0}
-.haf .haf-vital:first-child{background:#193545;color:white}
-.haf .haf-vital:first-child :is(.haf-vital-top,.haf-vital-sub,svg){color:#dfeee8}
+.haf-module-tab:hover:not(.on),.haf-tab:hover:not(.on){background:${C.tealSoft};color:${C.tealDeep}}
+.haf .haf-vital:first-child{background:${C.ink};border-color:${C.ink};color:white;box-shadow:inset 0 4px ${C.gold}}
+.haf .haf-vital:first-child :is(.haf-vital-top,.haf-vital-sub){color:#DFEFF7}
+.haf .haf-vital:first-child svg{color:${C.sage}}
 .haf .haf-vital,.haf .haf-check-card,.haf .haf-panel{border-radius:8px;min-width:0;overflow-wrap:anywhere}
-.haf :focus-visible{outline:3px solid #b27622;outline-offset:2px}
+.haf :focus-visible:not(.haf-input input){outline:3px solid ${C.tealDeep};outline-offset:2px}
 .plan-tools,.planning button,.plan-tools button{display:flex;align-items:center;gap:8px}
 .plan-tools{justify-content:space-between;margin-bottom:16px;font-size:14px;flex-wrap:wrap}
 .plan-tools summary{cursor:pointer;color:var(--teal);font-weight:600}
 .planning button,.plan-tools button{background:var(--teal);color:white;padding:10px 14px;border:0;cursor:pointer;border-radius:8px;font-size:14px;min-height:44px}
-.planning{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);background:white;font-size:14px}
+.planning{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);border:1px solid var(--line);border-radius:8px;background:white;font-size:14px}
 .planning section{padding:22px;min-width:0}
 .planning h2{margin:0;font:600 24px Georgia,serif}
-.planning p{color:#40565c}
+.planning p{color:${C.inkSoft}}
 .planning fieldset{border:0;border-top:1px solid var(--line);margin:14px 0;padding:10px 0;min-width:0}
 .planning legend{color:var(--teal);font-weight:bold}
 .plan-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
-.plan-fields button{justify-self:end;background:#933d31}
+.plan-fields button{justify-self:end;background:${C.coral}}
 .planning button+.haf-field{margin-top:20px}
 .plan-table{width:100%;table-layout:fixed;border-collapse:collapse;margin:15px 0;font-size:14px;overflow-wrap:anywhere}
 .plan-table :is(th,td){padding:10px 4px;text-align:right;border-bottom:1px solid var(--line)}
 .plan-table th:first-child{text-align:left}
 .plan-table thead,.plan-table small{color:var(--teal)}
 .plan-table small{display:block;font-size:inherit}
-.plan-bar{display:block;background:var(--teal);height:6px;border-radius:3px;margin-top:5px}
-.short{color:#a23626;font-weight:700}
+.plan-bar{display:block;background:${C.aqua};height:6px;border-radius:3px;margin-top:5px}
+.short{color:${C.coral};font-weight:700}
 @media(max-width:840px){
   .planning{grid-template-columns:100%}
   .planning section{padding:14px}
